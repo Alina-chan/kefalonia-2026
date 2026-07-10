@@ -1,0 +1,454 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kefalonia, September 2026</title>
+<style>
+  :root{
+    --sea:#8fd4d1; --sea-deep:#3aa0a0; --land:#efe4cf; --land-edge:#cbb48f;
+    --ink:#20303a; --muted:#5f7480; --card:#ffffff; --line:#e4ddcf;
+    --good:#2fa36b; --ok:#c9a227; --bad:#d9663a; --avoid:#b23b3b;
+    --shadow:0 1px 2px rgba(30,50,60,.06),0 8px 24px rgba(30,50,60,.08);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink); background:linear-gradient(180deg,#f7f3ea,#eef4f2); -webkit-font-smoothing:antialiased}
+  h1,h2,h3{margin:0;font-weight:650;letter-spacing:-.01em}
+  .wrap{max-width:1240px;margin:0 auto;padding:20px 18px 60px}
+  header.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin-bottom:6px}
+  header.top h1{font-size:24px}
+  header.top .sub{color:var(--muted);font-size:14px}
+  .who{color:var(--muted);font-size:13px;margin-bottom:16px}
+  .who b{color:var(--ink);font-weight:600}
+
+  .days{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+  .day{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 11px;cursor:pointer;
+    text-align:center;min-width:64px;box-shadow:var(--shadow);transition:.12s}
+  .day:hover{border-color:var(--sea-deep)}
+  .day.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .day .dow{font-size:11px;text-transform:uppercase;letter-spacing:.04em;opacity:.8}
+  .day .dnum{font-size:17px;font-weight:650}
+  .day .pin{font-size:11px;margin-top:2px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:76px}
+
+  .grid{display:grid;grid-template-columns:1.15fr .85fr;gap:18px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+
+  /* map */
+  .mapwrap{position:relative;padding:10px}
+  svg.map{width:100%;height:auto;display:block;border-radius:10px;background:
+    radial-gradient(120% 120% at 30% 10%, #a9e0dd 0%, var(--sea) 45%, var(--sea-deep) 120%)}
+  .legend{display:flex;flex-wrap:wrap;gap:10px 16px;padding:8px 6px 2px;font-size:12px;color:var(--muted)}
+  .legend .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+
+  /* wind control */
+  .wind{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-top:1px solid var(--line)}
+  .compass{--sz:96px;width:var(--sz);height:var(--sz);position:relative;flex:0 0 auto}
+  .compass svg{width:100%;height:100%;cursor:pointer}
+  .windmeta{flex:1;min-width:180px}
+  .windmeta .big{font-size:20px;font-weight:650}
+  .windmeta .row{display:flex;align-items:center;gap:10px;margin-top:6px}
+  input[type=range]{width:150px;accent-color:var(--sea-deep)}
+  .btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;cursor:pointer;font-size:13px;font-weight:600}
+  .btn:hover{border-color:var(--sea-deep)}
+  .btn.primary{background:var(--sea-deep);color:#fff;border-color:var(--sea-deep)}
+  .preset{font-size:12px;color:var(--muted);margin-top:8px}
+  .note{font-size:12px;color:var(--muted);padding:0 14px 12px}
+
+  /* list */
+  .listhead{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 6px}
+  .listhead h2{font-size:16px}
+  .listhead .hint{font-size:12px;color:var(--muted)}
+  .beach{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:12px 16px;
+    border-top:1px solid var(--line);cursor:pointer}
+  .beach:hover{background:#f8fbfa}
+  .beach.sel{background:#eef8f6}
+  .calm{width:44px;height:44px;border-radius:11px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;color:#fff;font-size:14px;flex:0 0 auto}
+  .bname{font-weight:640}
+  .bmeta{font-size:12px;color:var(--muted);margin-top:2px}
+  .badges{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+  .badge{font-size:11px;padding:2px 7px;border-radius:20px;background:#f0efe8;color:#5a6b5f;font-weight:600;white-space:nowrap}
+  .badge.warn{background:#fbeee4;color:#a5562c}
+  .badge.jump{background:#e6f2fb;color:#2b6ea8}
+  .drive{text-align:right;font-size:12px;color:var(--muted)}
+  .drive b{display:block;font-size:16px;color:var(--ink)}
+
+  /* detail */
+  .detail{padding:16px}
+  .detail h2{font-size:19px}
+  .detail .vibe{color:var(--muted);font-size:13px;margin:2px 0 12px}
+  .verdict{display:flex;gap:12px;align-items:center;padding:12px;border-radius:12px;margin-bottom:14px;background:#f6f9f8}
+  .verdict .big{font-size:26px;font-weight:720;line-height:1}
+  .verdict .txt{font-size:13px}
+  .attrs{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+  .attr{font-size:13px}
+  .attr .k{font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);margin-bottom:1px}
+  .attr .v{font-weight:560}
+  .close{float:right;cursor:pointer;color:var(--muted);font-size:20px;line-height:1;border:0;background:none}
+  .foot{margin-top:16px;font-size:11px;color:var(--muted);line-height:1.6}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <h1>Kefalonia</h1>
+    <span class="sub">Villa in Mazarakata, Sat 6 - Fri 12 September 2026, six nights</span>
+  </header>
+  <div class="who">Party: <b>you, Tony, mother, father, sister, brother</b> (6 adults, mixed ages). Pick a day, read the wind, the map colours the beaches from calm to choppy.</div>
+
+  <div class="days" id="days"></div>
+
+  <div class="grid">
+    <div>
+      <div class="panel mapwrap">
+        <svg class="map" id="map" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-label="Map of Kefalonia"></svg>
+        <div class="legend">
+          <span><span class="dot" style="background:var(--good)"></span>Calm / sheltered</span>
+          <span><span class="dot" style="background:var(--ok)"></span>Breezy</span>
+          <span><span class="dot" style="background:var(--bad)"></span>Choppy</span>
+          <span><span class="dot" style="background:var(--avoid)"></span>Blown out</span>
+          <span><span class="dot" style="background:#20303a"></span>House</span>
+        </div>
+        <div class="wind">
+          <div class="compass"><svg id="dial" viewBox="0 0 100 100"></svg></div>
+          <div class="windmeta">
+            <div class="big" id="windlabel">NW 15 kt</div>
+            <div class="row"><span style="font-size:12px;color:var(--muted);width:38px">Speed</span>
+              <input type="range" id="spd" min="0" max="35" value="15"><span id="spdval" style="font-size:12px;width:34px">15 kt</span></div>
+            <div class="preset">Click the dial to set wind direction. <button class="btn" id="maestro" style="padding:3px 8px;margin-left:4px">Typical Sept (NW Maestro)</button></div>
+          </div>
+          <div style="flex:0 0 auto">
+            <button class="btn primary" id="live">Load live forecast</button>
+            <div class="preset" id="livenote" style="max-width:160px"></div>
+          </div>
+        </div>
+        <div class="note" id="wxnote"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel" id="listpanel">
+        <div class="listhead"><h2>Best beaches for this wind</h2><span class="hint">sorted calmest first</span></div>
+        <div id="list"></div>
+      </div>
+      <div class="panel detail" id="detail" style="margin-top:18px;display:none"></div>
+    </div>
+  </div>
+
+  <div class="foot" id="foot"></div>
+</div>
+
+<script>
+// ---------- data ----------
+const HOUSE={name:"Villa (Mazarakata)",lat:38.13402,lon:20.54542};
+
+// Island outline (simplified OSM coastline, [lon,lat])
+const OUTLINE=[[20.3367,38.20029],[20.34076,38.19925],[20.34386,38.19591],[20.33691,38.18894],[20.33842,38.1847],[20.34042,38.18445],[20.33863,38.17907],[20.34191,38.17782],[20.34099,38.17604],[20.34469,38.17327],[20.35028,38.17665],[20.35195,38.17419],[20.3615,38.17217],[20.35901,38.16936],[20.3606,38.16746],[20.36741,38.16989],[20.37071,38.16811],[20.3703,38.16576],[20.37612,38.16457],[20.37745,38.16248],[20.37595,38.16086],[20.37853,38.15756],[20.37764,38.15282],[20.3822,38.14904],[20.38888,38.1484],[20.38715,38.15283],[20.39318,38.15571],[20.40153,38.15612],[20.40579,38.15436],[20.40754,38.15816],[20.41138,38.15992],[20.44034,38.16123],[20.43946,38.19412],[20.44353,38.19958],[20.44315,38.20105],[20.44291,38.19827],[20.43969,38.19796],[20.43939,38.2014],[20.44234,38.20159],[20.4395,38.20155],[20.44056,38.20372],[20.4389,38.20268],[20.43948,38.22619],[20.43042,38.24149],[20.42941,38.24701],[20.43187,38.25498],[20.42377,38.26323],[20.4215,38.26857],[20.42435,38.27455],[20.4303,38.27925],[20.43776,38.28156],[20.4442,38.28057],[20.44594,38.27815],[20.45066,38.27812],[20.45127,38.26378],[20.45764,38.25896],[20.46057,38.24427],[20.46549,38.23507],[20.47105,38.23112],[20.47374,38.21959],[20.47638,38.21986],[20.47831,38.21552],[20.4801,38.20478],[20.48807,38.20229],[20.49768,38.18677],[20.4949,38.17877],[20.50459,38.17577],[20.50979,38.16923],[20.50629,38.16478],[20.5013,38.16523],[20.49018,38.17659],[20.49065,38.17955],[20.48814,38.18395],[20.47814,38.19265],[20.47422,38.19436],[20.4732,38.19219],[20.46744,38.19122],[20.47004,38.19038],[20.46999,38.18741],[20.47369,38.18443],[20.47539,38.17858],[20.48141,38.17174],[20.47856,38.16741],[20.47926,38.16085],[20.47355,38.15861],[20.4755,38.15553],[20.48393,38.15213],[20.48446,38.14906],[20.49,38.14404],[20.49565,38.13481],[20.49413,38.13117],[20.49081,38.12988],[20.49171,38.12543],[20.48718,38.12085],[20.50002,38.11454],[20.50405,38.11015],[20.50914,38.10989],[20.51282,38.10031],[20.51614,38.10176],[20.51385,38.10169],[20.51428,38.10349],[20.51872,38.10083],[20.52391,38.1038],[20.52686,38.10205],[20.53283,38.10366],[20.53827,38.10212],[20.55349,38.09155],[20.56721,38.08894],[20.56574,38.09203],[20.5687,38.09437],[20.5674,38.09876],[20.57125,38.10142],[20.57537,38.1015],[20.57631,38.10422],[20.58636,38.10458],[20.5867,38.10694],[20.58965,38.10695],[20.59318,38.11122],[20.59797,38.11193],[20.59984,38.11584],[20.60428,38.11507],[20.60768,38.11801],[20.61932,38.1171],[20.64227,38.10914],[20.64285,38.10446],[20.6528,38.09948],[20.65647,38.09517],[20.65947,38.09646],[20.66093,38.09456],[20.66642,38.09447],[20.67418,38.09051],[20.69004,38.08082],[20.6976,38.07167],[20.70346,38.06857],[20.7297,38.06475],[20.74339,38.06082],[20.7473,38.06171],[20.75364,38.06686],[20.76687,38.06894],[20.77827,38.06433],[20.78385,38.06063],[20.78617,38.05659],[20.79714,38.06509],[20.80088,38.07321],[20.80383,38.09122],[20.80599,38.0928],[20.80563,38.09515],[20.8088,38.09664],[20.80929,38.1018],[20.81226,38.10303],[20.81575,38.1108],[20.81324,38.1184],[20.80829,38.1188],[20.79993,38.13002],[20.79634,38.12886],[20.79339,38.13032],[20.78625,38.14256],[20.78691,38.14997],[20.78416,38.14833],[20.7822,38.14974],[20.78308,38.14776],[20.78043,38.14606],[20.77915,38.1477],[20.78077,38.14777],[20.76999,38.15593],[20.76578,38.1653],[20.76599,38.17042],[20.76056,38.17324],[20.7555,38.17876],[20.7562,38.18078],[20.75423,38.18318],[20.74292,38.19498],[20.73722,38.19827],[20.73676,38.20116],[20.73328,38.20278],[20.72985,38.20904],[20.72139,38.21538],[20.71782,38.22262],[20.71433,38.22262],[20.71051,38.22649],[20.70829,38.23526],[20.71278,38.23929],[20.70373,38.24275],[20.70382,38.24648],[20.70156,38.24616],[20.69883,38.25193],[20.69598,38.25211],[20.69707,38.25677],[20.6996,38.25889],[20.69547,38.26019],[20.69623,38.26315],[20.69089,38.26266],[20.6906,38.26551],[20.6881,38.26635],[20.68337,38.26544],[20.68013,38.26125],[20.67275,38.26127],[20.67238,38.26561],[20.67645,38.2685],[20.67412,38.27021],[20.68073,38.27622],[20.6781,38.27995],[20.67384,38.28108],[20.66628,38.27644],[20.66318,38.26846],[20.66434,38.26677],[20.65604,38.26036],[20.65412,38.25648],[20.64701,38.25414],[20.64945,38.25381],[20.64821,38.25259],[20.63372,38.25201],[20.62553,38.2588],[20.62244,38.26817],[20.61573,38.2747],[20.6135,38.28284],[20.61087,38.28581],[20.61192,38.28942],[20.6101,38.29283],[20.59748,38.30124],[20.60674,38.3077],[20.62105,38.31211],[20.62107,38.31432],[20.6236,38.31373],[20.62752,38.31856],[20.62582,38.32238],[20.62834,38.32504],[20.62362,38.33902],[20.62439,38.34628],[20.62173,38.3471],[20.62343,38.35143],[20.62093,38.35411],[20.62186,38.35629],[20.61948,38.36305],[20.61552,38.36413],[20.61769,38.36618],[20.61697,38.37153],[20.61309,38.37101],[20.61201,38.37296],[20.61548,38.37402],[20.61721,38.37761],[20.61589,38.38064],[20.61372,38.37984],[20.61447,38.38372],[20.61194,38.3874],[20.6135,38.38826],[20.60906,38.38992],[20.6127,38.39398],[20.60922,38.39526],[20.61154,38.39677],[20.60985,38.39876],[20.61117,38.40081],[20.60681,38.40333],[20.60056,38.40141],[20.60003,38.40315],[20.59523,38.40425],[20.60013,38.40947],[20.59469,38.41149],[20.59798,38.41469],[20.59507,38.41824],[20.59668,38.41975],[20.59381,38.42168],[20.59361,38.42482],[20.59006,38.42492],[20.59005,38.42651],[20.58624,38.42789],[20.58903,38.43056],[20.58759,38.4317],[20.58989,38.43243],[20.58954,38.43498],[20.57999,38.44039],[20.58601,38.44043],[20.58546,38.44253],[20.5822,38.44322],[20.5864,38.44494],[20.58592,38.44727],[20.58258,38.45115],[20.57665,38.45242],[20.58102,38.45452],[20.5782,38.45615],[20.57911,38.45825],[20.5753,38.46203],[20.58237,38.46023],[20.58225,38.46429],[20.57766,38.4677],[20.57313,38.46623],[20.57405,38.47157],[20.56954,38.46973],[20.56544,38.47219],[20.56241,38.4717],[20.56403,38.47398],[20.56174,38.4755],[20.55553,38.47144],[20.54863,38.47147],[20.54837,38.47377],[20.54116,38.47366],[20.53655,38.46906],[20.54059,38.46314],[20.54015,38.45984],[20.54309,38.45309],[20.54237,38.44281],[20.53782,38.44088],[20.53575,38.44235],[20.5349,38.44078],[20.53659,38.43583],[20.53503,38.43081],[20.53782,38.43065],[20.54216,38.42408],[20.54559,38.4243],[20.54245,38.41817],[20.54644,38.41449],[20.54048,38.41442],[20.53891,38.41172],[20.5439,38.40686],[20.54094,38.40649],[20.54037,38.40389],[20.54658,38.39412],[20.54516,38.3923],[20.54664,38.38832],[20.54894,38.38649],[20.5476,38.38107],[20.53987,38.38052],[20.53809,38.37727],[20.53652,38.38641],[20.52739,38.38593],[20.52551,38.38764],[20.52728,38.38371],[20.52571,38.38105],[20.54327,38.37455],[20.54498,38.37234],[20.54485,38.36565],[20.54793,38.36232],[20.5435,38.35309],[20.53232,38.35273],[20.53805,38.34715],[20.53579,38.34318],[20.53258,38.34085],[20.52434,38.34279],[20.52471,38.34048],[20.52252,38.3405],[20.52432,38.33862],[20.52356,38.33601],[20.50781,38.32627],[20.50654,38.32249],[20.49582,38.32038],[20.49071,38.31145],[20.4775,38.30924],[20.46986,38.31769],[20.47111,38.32306],[20.46894,38.32635],[20.46661,38.32366],[20.46309,38.32424],[20.45755,38.32141],[20.44597,38.32853],[20.44251,38.33462],[20.44373,38.34109],[20.44009,38.35212],[20.44242,38.35691],[20.43144,38.35602],[20.42164,38.35163],[20.41734,38.34836],[20.41601,38.3398],[20.41212,38.34113],[20.41194,38.3361],[20.41054,38.33574],[20.40755,38.33955],[20.4093,38.34245],[20.40714,38.34972],[20.401,38.35768],[20.39714,38.3518],[20.39979,38.34454],[20.39821,38.33611],[20.39998,38.33489],[20.40079,38.33082],[20.39889,38.32884],[20.4004,38.32817],[20.39782,38.32574],[20.39967,38.32583],[20.39648,38.32182],[20.3975,38.32],[20.39506,38.31413],[20.39139,38.31205],[20.39311,38.30575],[20.38608,38.29717],[20.38635,38.28363],[20.38876,38.27891],[20.38739,38.27402],[20.38481,38.2716],[20.37814,38.27156],[20.37777,38.26744],[20.37562,38.26599],[20.37811,38.26241],[20.37421,38.25946],[20.36748,38.26032],[20.36667,38.26287],[20.36517,38.26057],[20.35714,38.26128],[20.35758,38.25691],[20.35348,38.24899],[20.3577,38.23915],[20.3583,38.22772],[20.35677,38.22188],[20.35521,38.2175],[20.35104,38.21437],[20.34979,38.20457],[20.3367,38.20029]];
+
+// Beaches. faces = compass bearing (deg) the bay opens toward the open sea (drives wind exposure).
+// access.level: easy | walk | hard | boat.  jump.ok: whether people report a safe (low) jump-in spot.
+// NOTE: bugs / shade / jump flagged (v) are being cross-checked against a cited research pass and may refine.
+const BEACHES=[
+ {name:"Avithos",coast:"South",lat:38.10091,lon:20.54039,faces:185,driveMin:10,driveKm:5.6,
+  surface:"Sand & light pebble",access:{level:"easy",note:"Drive up, short flat walk"},bugs:"Low",
+  shade:"Umbrellas + a few trees",boat:false,jump:{ok:false,note:"Shallow, sandy, no jump"},
+  wind:"Sheltered from the NW Maestro. A south wind is the one that stirs it up.",
+  vibe:"Closest to the house, golden sand, easy family day."},
+ {name:"Makris Gialos (Lassi)",coast:"Southwest",lat:38.15401,lon:20.48138,faces:250,driveMin:12,driveKm:9.3,
+  surface:"Golden sand",access:{level:"easy",note:"Organised, sunbeds, easy access"},bugs:"Low",
+  shade:"Umbrellas for rent",boat:false,jump:{ok:false,note:"Sandy, gentle entry"},
+  wind:"Calm in the mornings. A strong NW/W afternoon breeze can bring a chop.",
+  vibe:"Lively, organised Lassi beach. Sunbeds, bars, sunsets. Platis Gialos next door."},
+ {name:"Xi",coast:"South (Paliki)",lat:38.16023,lon:20.41263,faces:190,driveMin:57,driveKm:45.2,
+  surface:"Red-orange fine sand",access:{level:"easy",note:"Organised. Faster via Argostoli-Lixouri ferry (~20 min) than the 57 min road"},bugs:"Low",
+  shade:"Umbrellas, little natural",boat:false,jump:{ok:false,note:"Very shallow and warm, not for jumping"},
+  wind:"Faces south, so it shrugs off the NW Maestro. Choppy only in a south wind.",
+  vibe:"Unmistakable red sand and clay cliffs, warm and shallow. Best beach for the whole group to wade."},
+ {name:"Petani",coast:"West (Paliki)",lat:38.26104,lon:20.37697,faces:275,driveMin:47,driveKm:38.3,
+  surface:"White pebble & sand",access:{level:"easy",note:"Road down to it, two tavernas. Ferry to Lixouri shortens it"},bugs:"Low",
+  shade:"Umbrellas",boat:{note:"Reachable by boat"},jump:{ok:false,note:"Deep clear water off the side rocks and locals swim there, but no source confirms a safe jump spot"},
+  wind:"Faces due west, so it takes the NW Maestro head-on. Stunning on a calm or easterly day, rough when it blows.",
+  vibe:"Dramatic amphitheatre of cliffs, deep blue water. Myrtos's quieter twin."},
+ {name:"Myrtos",coast:"Northwest",lat:38.34351,lon:20.53646,faces:290,driveMin:43,driveKm:32.2,
+  surface:"White pebble & fine sand",access:{level:"easy",note:"Paved switchback road down, big open beach"},bugs:"Low",
+  shade:"Umbrellas, no natural shade",boat:false,jump:{ok:false,note:"Steep shelf and surf, not a safe jump spot"},
+  wind:"Wide open to the NW Maestro. Postcard-calm on a still day, big waves when the wind is up. Check before the drive.",
+  vibe:"The famous one. Turquoise water under white cliffs. Go on a calm morning."},
+ {name:"Antisamos",coast:"East (Sami)",lat:38.26084,lon:20.67343,faces:100,driveMin:45,driveKm:32.6,
+  surface:"White pebble",access:{level:"easy",note:"Road to the beach, organised"},bugs:"Medium",
+  shade:"Umbrellas + some green edges",boat:{note:"Boat trips call here"},jump:{ok:false,note:"Clear deep water off the rocky ends, but not a sourced jump spot"},
+  wind:"East-facing, so it stays calm exactly when the west coast is blown out. Your NW-Maestro fallback.",
+  vibe:"Green hills into clear water (Captain Corelli beach). Deep, blue, a bit of everything."},
+ {name:"Emblisi",coast:"North (Fiskardo)",lat:38.46628,lon:20.57294,faces:20,driveMin:62,driveKm:52.0,
+  surface:"White pebble",access:{level:"easy",note:"Short path down, quiet cove"},bugs:"Low",
+  shade:"Some trees at the back",boat:{note:"Nice by boat too"},jump:{ok:false,note:"Glass-clear deep cove, great to swim and snorkel off the low rocks, but no confirmed jump spot"},
+  wind:"Tucked-in cove, sheltered from the Maestro. Only a north wind reaches it.",
+  vibe:"Small, crystal-clear, near Fiskardo. Snorkeller's water. Worth the long drive on a calm-north day."},
+ {name:"Foki",coast:"North (Fiskardo)",lat:38.45278,lon:20.57577,faces:110,driveMin:60,driveKm:50.8,
+  surface:"Pebble",access:{level:"easy",note:"Short walk, taverna above"},bugs:"Medium",
+  shade:"Lots of cypress shade",boat:{note:"Nice by boat"},jump:{ok:false,note:"Clear water off the edge rocks, no confirmed jump spot"},
+  wind:"Sheltered east-side cove near Fiskardo, calm in the Maestro.",
+  vibe:"Cypress trees to the water's edge. The shady beach for a hot, windy-west day."},
+ {name:"Chorgota",coast:"Northwest (Paliki)",lat:38.30500,lon:20.44300,faces:300,driveMin:62,driveKm:48.7,
+  surface:"Sand & pebble",access:{level:"walk",note:"Steps / short scramble down, wild and unorganised (coordinates provisional)"},bugs:"Low",
+  shade:"Little, bring your own",boat:{note:"Reachable by boat"},jump:{ok:false,note:"Unverified, details being confirmed"},
+  wind:"Open NW-facing, exposed to the Maestro. A calm-day beach.",
+  vibe:"Wild and quiet, for a day you want no crowds. Access and details being verified."},
+ {name:"Fteri",coast:"West",lat:38.32282,lon:20.45353,faces:270,driveMin:53,driveKm:28.6,
+  surface:"White pebble sandbar",access:{level:"hard",note:"Steep 30-40 min hike down and back, OR a taxi-boat from Agia Kyriaki. No facilities, bring water"},bugs:"Low",
+  shade:"None, bring an umbrella",boat:{note:"Boat is the easy way in, recommended for mixed ages"},jump:{ok:false,note:"One unverified mention of jumping, nothing reliable, treat as unconfirmed"},
+  wind:"West-facing and exposed to the Maestro. Go on a calm day, and consider the boat.",
+  vibe:"The reward beach: a bright sandbar few reach. Hard on foot, so the boat suits a mixed group."}
+];
+
+// ---------- projection ----------
+let lons=OUTLINE.map(p=>p[0]).concat(BEACHES.map(b=>b.lon),[HOUSE.lon]);
+let lats=OUTLINE.map(p=>p[1]).concat(BEACHES.map(b=>b.lat),[HOUSE.lat]);
+const W=Math.min(...lons),E=Math.max(...lons),S=Math.min(...lats),N=Math.max(...lats);
+const midLat=(S+N)/2, kx=Math.cos(midLat*Math.PI/180);
+const VB=100, PAD=6;
+const spanX=(E-W)*kx, spanY=(N-S);
+const scale=(VB-2*PAD)/Math.max(spanX,spanY);
+const offX=PAD+((VB-2*PAD)-spanX*scale)/2, offY=PAD+((VB-2*PAD)-spanY*scale)/2;
+function proj(lon,lat){return [offX+(lon-W)*kx*scale, offY+(N-lat)*scale];}
+
+// ---------- wind model ----------
+let windDir=315, windSpd=15;              // dir = FROM (met convention). 315 = NW Maestro.
+const DIRS=["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
+function dirName(d){return DIRS[Math.round(((d%360)+360)%360/22.5)%16];}
+function shelter(faces){ // +1 fully offshore(calm) .. -1 onshore(exposed)
+  return -Math.cos((windDir-faces)*Math.PI/180);
+}
+function calmScore(faces){
+  const sh=shelter(faces);                 // -1..1
+  const spdFactor=Math.min(windSpd/22,1);  // light wind => everywhere calm
+  const exposure=Math.max(0,-sh)*spdFactor;// 0 sheltered .. 1 fully exposed & windy
+  return Math.round((1-exposure)*100);
+}
+function calmColor(s){return s>=78?"var(--good)":s>=58?"var(--ok)":s>=40?"var(--bad)":"var(--avoid)";}
+function calmWord(s){return s>=78?"Calm":s>=58?"Breezy":s>=40?"Choppy":"Blown out";}
+
+// ---------- render map ----------
+const map=document.getElementById("map");
+function drawMap(){
+  map.innerHTML="";
+  const NS="http://www.w3.org/2000/svg";
+  let d="M";
+  OUTLINE.forEach((p,i)=>{const[x,y]=proj(p[0],p[1]);d+=(i?"L":"")+x.toFixed(2)+" "+y.toFixed(2)+" ";});
+  d+="Z";
+  const land=document.createElementNS(NS,"path");
+  land.setAttribute("d",d);
+  land.setAttribute("fill","var(--land)");
+  land.setAttribute("stroke","var(--land-edge)");
+  land.setAttribute("stroke-width","0.4");
+  land.setAttribute("stroke-linejoin","round");
+  map.appendChild(land);
+
+  // house
+  const[hx,hy]=proj(HOUSE.lon,HOUSE.lat);
+  const h=document.createElementNS(NS,"path");
+  h.setAttribute("d",`M${hx} ${hy-2.4} l1.9 3.4 h-3.8 Z`);
+  h.setAttribute("fill","var(--ink)");
+  map.appendChild(h);
+  const ht=document.createElementNS(NS,"text");
+  ht.setAttribute("x",hx);ht.setAttribute("y",hy+3.4);ht.setAttribute("text-anchor","middle");
+  ht.setAttribute("font-size","2.3");ht.setAttribute("fill","var(--ink)");ht.setAttribute("font-weight","600");
+  ht.textContent="House";map.appendChild(ht);
+
+  // beaches
+  BEACHES.forEach((b,i)=>{
+    const[x,y]=proj(b.lon,b.lat);
+    const s=calmScore(b.faces);
+    const g=document.createElementNS(NS,"g");
+    g.style.cursor="pointer";
+    g.addEventListener("click",()=>select(i));
+    const c=document.createElementNS(NS,"circle");
+    c.setAttribute("cx",x);c.setAttribute("cy",y);c.setAttribute("r",b._sel?2.6:2);
+    c.setAttribute("fill",calmColor(s));
+    c.setAttribute("stroke","#fff");c.setAttribute("stroke-width",b._sel?1:0.7);
+    g.appendChild(c);
+    const t=document.createElementNS(NS,"text");
+    const left=x>VB*0.62;
+    t.setAttribute("x",left?x-3:x+3);t.setAttribute("y",y+0.9);
+    t.setAttribute("text-anchor",left?"end":"start");
+    t.setAttribute("font-size","2.5");t.setAttribute("fill","var(--ink)");t.setAttribute("font-weight","600");
+    t.setAttribute("paint-order","stroke");t.setAttribute("stroke","#fff8ee");t.setAttribute("stroke-width","0.7");
+    t.textContent=b.name.split(" (")[0];
+    g.appendChild(t);
+    map.appendChild(g);
+  });
+
+  // wind arrow (points the way the wind blows TO)
+  const ax=VB-13, ay=13;
+  const toRad=(windDir+180)*Math.PI/180;
+  const dx=Math.sin(toRad), dy=-Math.cos(toRad);
+  const arr=document.createElementNS(NS,"g");
+  const shaft=document.createElementNS(NS,"line");
+  shaft.setAttribute("x1",ax-dx*4);shaft.setAttribute("y1",ay-dy*4);
+  shaft.setAttribute("x2",ax+dx*4);shaft.setAttribute("y2",ay+dy*4);
+  shaft.setAttribute("stroke","#20303a");shaft.setAttribute("stroke-width","0.9");
+  arr.appendChild(shaft);
+  const head=document.createElementNS(NS,"path");
+  const hxp=ax+dx*4, hyp=ay+dy*4, px=-dy, py=dx;
+  head.setAttribute("d",`M${hxp} ${hyp} L${hxp-dx*2+px*1.3} ${hyp-dy*2+py*1.3} L${hxp-dx*2-px*1.3} ${hyp-dy*2-py*1.3} Z`);
+  head.setAttribute("fill","#20303a");
+  arr.appendChild(head);
+  const lbl=document.createElementNS(NS,"text");
+  lbl.setAttribute("x",ax);lbl.setAttribute("y",ay-6);lbl.setAttribute("text-anchor","middle");
+  lbl.setAttribute("font-size","2.6");lbl.setAttribute("fill","#20303a");lbl.setAttribute("font-weight","700");
+  lbl.textContent=dirName(windDir)+" wind";
+  arr.appendChild(lbl);
+  map.appendChild(arr);
+}
+
+// ---------- dial ----------
+const dial=document.getElementById("dial");
+function drawDial(){
+  const NS="http://www.w3.org/2000/svg";dial.innerHTML="";
+  const ring=document.createElementNS(NS,"circle");
+  ring.setAttribute("cx",50);ring.setAttribute("cy",50);ring.setAttribute("r",42);
+  ring.setAttribute("fill","#fff");ring.setAttribute("stroke","var(--line)");ring.setAttribute("stroke-width","2");
+  dial.appendChild(ring);
+  ["N","E","S","W"].forEach((c,i)=>{
+    const a=i*90*Math.PI/180;const x=50+Math.sin(a)*33,y=50-Math.cos(a)*33;
+    const t=document.createElementNS(NS,"text");
+    t.setAttribute("x",x);t.setAttribute("y",y+3);t.setAttribute("text-anchor","middle");
+    t.setAttribute("font-size","10");t.setAttribute("fill","var(--muted)");t.textContent=c;dial.appendChild(t);
+  });
+  const a=windDir*Math.PI/180;                // arrow points FROM (where wind comes from)
+  const x=50+Math.sin(a)*34,y=50-Math.cos(a)*34;
+  const ln=document.createElementNS(NS,"line");
+  ln.setAttribute("x1",50);ln.setAttribute("y1",50);ln.setAttribute("x2",x);ln.setAttribute("y2",y);
+  ln.setAttribute("stroke","var(--sea-deep)");ln.setAttribute("stroke-width","3");ln.setAttribute("stroke-linecap","round");
+  dial.appendChild(ln);
+  const dot=document.createElementNS(NS,"circle");
+  dot.setAttribute("cx",x);dot.setAttribute("cy",y);dot.setAttribute("r",4);dot.setAttribute("fill","var(--sea-deep)");
+  dial.appendChild(dot);
+}
+dial.addEventListener("click",e=>{
+  const r=dial.getBoundingClientRect();
+  const cx=e.clientX-r.left-r.width/2, cy=e.clientY-r.top-r.height/2;
+  let deg=Math.atan2(cx,-cy)*180/Math.PI; deg=(deg+360)%360;
+  windDir=Math.round(deg/22.5)*22.5; refresh();
+});
+
+// ---------- list + detail ----------
+let selected=-1;
+function badgesFor(b){
+  const out=[];
+  const acc={easy:"Easy access",walk:"Short walk",hard:"Hard hike",boat:"Boat"}[b.access.level];
+  out.push(`<span class="badge ${b.access.level==='hard'?'warn':''}">${acc}</span>`);
+  out.push(`<span class="badge">${b.surface.includes('and')||b.surface.includes('&')?'Sand+pebble':b.surface.split(' ').slice(-1)[0]}</span>`);
+  if(b.boat) out.push(`<span class="badge">Boat OK</span>`);
+  if(b.jump.ok) out.push(`<span class="badge jump">Jump spot</span>`);
+  if(b.shade.toLowerCase().includes('lots')||b.shade.toLowerCase().includes('cypress')) out.push(`<span class="badge">Shady</span>`);
+  if(b.bugs==='Medium') out.push(`<span class="badge">Some bugs</span>`);
+  return out.join("");
+}
+function renderList(){
+  const order=BEACHES.map((b,i)=>({i,s:calmScore(b.faces)})).sort((a,b)=>b.s-a.s||BEACHES[a.i].driveMin-BEACHES[b.i].driveMin);
+  const el=document.getElementById("list");el.innerHTML="";
+  order.forEach(({i,s})=>{
+    const b=BEACHES[i];
+    const row=document.createElement("div");
+    row.className="beach"+(i===selected?" sel":"");
+    row.innerHTML=`
+      <div class="calm" style="background:${calmColor(s)}">${s}</div>
+      <div><div class="bname">${b.name}</div>
+        <div class="bmeta">${b.coast} coast, faces ${dirName(b.faces)}</div>
+        <div class="badges">${badgesFor(b)}</div></div>
+      <div class="drive"><b>${b.driveMin}'</b>${b.driveKm} km</div>`;
+    row.addEventListener("click",()=>select(i));
+    el.appendChild(row);
+  });
+}
+function select(i){selected=i;BEACHES.forEach(b=>b._sel=false);BEACHES[i]._sel=true;renderAll();renderDetail();}
+function renderDetail(){
+  const d=document.getElementById("detail");
+  if(selected<0){d.style.display="none";return;}
+  const b=BEACHES[selected],s=calmScore(b.faces);
+  d.style.display="block";
+  d.innerHTML=`
+    <button class="close" onclick="selected=-1;BEACHES.forEach(x=>x._sel=false);renderAll();renderDetail()">&times;</button>
+    <h2>${b.name}</h2><div class="vibe">${b.vibe}</div>
+    <div class="verdict" style="background:${calmColor(s)}14">
+      <div class="big" style="color:${calmColor(s)}">${s}</div>
+      <div class="txt"><b>${calmWord(s)}</b> for a ${dirName(windDir)} wind at ${windSpd} kt.<br>${b.wind}</div>
+    </div>
+    <div class="attrs">
+      <div class="attr"><div class="k">Drive from house</div><div class="v">${b.driveMin} min, ${b.driveKm} km</div></div>
+      <div class="attr"><div class="k">Surface</div><div class="v">${b.surface}</div></div>
+      <div class="attr"><div class="k">Getting there</div><div class="v">${b.access.note}</div></div>
+      <div class="attr"><div class="k">Shade</div><div class="v">${b.shade}</div></div>
+      <div class="attr"><div class="k">Bugs (estimated)</div><div class="v">${b.bugs}</div></div>
+      <div class="attr"><div class="k">By boat</div><div class="v">${b.boat?(b.boat.note||"Yes"):"No / not needed"}</div></div>
+      <div class="attr" style="grid-column:1/3"><div class="k">Jump in the water</div><div class="v">${b.jump.ok?"Yes. "+b.jump.note:"Not really. "+b.jump.note}</div></div>
+    </div>`;
+}
+
+// ---------- days ----------
+const DAYNAMES=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const TRIP=[6,7,8,9,10,11,12].map(n=>({n,dow:DAYNAMES[new Date(2026,8,n).getDay()],beach:null}));
+let activeDay=0;
+function renderDays(){
+  const el=document.getElementById("days");el.innerHTML="";
+  TRIP.forEach((d,i)=>{
+    const b=document.createElement("div");
+    b.className="day"+(i===activeDay?" active":"");
+    b.innerHTML=`<div class="dow">${d.dow}</div><div class="dnum">Sep ${d.n}</div>
+      <div class="pin">${d.beach!=null?"📍 "+BEACHES[d.beach].name.split(" (")[0]:"tap to plan"}</div>`;
+    b.addEventListener("click",()=>{activeDay=i;renderDays();});
+    el.appendChild(b);
+  });
+}
+
+// ---------- refresh ----------
+function refresh(){
+  document.getElementById("windlabel").textContent=`${dirName(windDir)} ${windSpd} kt`;
+  renderAll();renderDetail();
+}
+function renderAll(){drawMap();drawDial();renderList();}
+document.getElementById("spd").addEventListener("input",e=>{windSpd=+e.target.value;document.getElementById("spdval").textContent=windSpd+" kt";refresh();});
+document.getElementById("maestro").addEventListener("click",()=>{windDir=315;windSpd=15;document.getElementById("spd").value=15;document.getElementById("spdval").textContent="15 kt";refresh();});
+
+// live forecast (Open-Meteo, free, no key). Works once the trip is inside the ~16-day window.
+document.getElementById("live").addEventListener("click",async()=>{
+  const note=document.getElementById("livenote");
+  const day=TRIP[activeDay];
+  const date=`2026-09-0${day.n}`.replace("0Sep","");
+  const ds=`2026-09-${String(day.n).padStart(2,"0")}`;
+  note.textContent="Checking...";
+  try{
+    const u=`https://api.open-meteo.com/v1/forecast?latitude=${HOUSE.lat}&longitude=${HOUSE.lon}`+
+      `&hourly=wind_speed_10m,wind_direction_10m&start_date=${ds}&end_date=${ds}&wind_speed_unit=kn&timezone=Europe/Athens`;
+    const r=await fetch(u);const j=await r.json();
+    if(j.hourly&&j.hourly.wind_direction_10m){
+      // midday average (11-16h)
+      const dirs=j.hourly.wind_direction_10m.slice(11,17),sps=j.hourly.wind_speed_10m.slice(11,17);
+      const avgS=Math.round(sps.reduce((a,c)=>a+c,0)/sps.length);
+      // circular mean of direction
+      let sx=0,sy=0;dirs.forEach(d=>{sx+=Math.cos(d*Math.PI/180);sy+=Math.sin(d*Math.PI/180);});
+      let md=Math.atan2(sy,sx)*180/Math.PI;md=(md+360)%360;
+      windDir=Math.round(md/22.5)*22.5;windSpd=avgS;
+      document.getElementById("spd").value=Math.min(35,avgS);document.getElementById("spdval").textContent=avgS+" kt";
+      note.textContent=`Live for Sep ${day.n}: ${dirName(windDir)} ${avgS} kt (midday).`;
+      refresh();
+    }else{
+      note.textContent="No forecast yet for that date (only ~16 days ahead). Using typical Maestro until then.";
+    }
+  }catch(e){note.textContent="Offline or blocked. Set the wind by hand for now.";}
+});
+
+document.getElementById("wxnote").innerHTML=
+  "September on Kefalonia usually means the <b>NW Maestro</b>, a dry afternoon wind. That is why the sheltered "+
+  "east/south beaches (Antisamos, Avithos, Xi) are your reliable calm days, and the west coast (Myrtos, Petani, Fteri) "+
+  "is for the still mornings. No real forecast exists yet for September, so set the wind by hand, and press "+
+  "<b>Load live forecast</b> once the trip is inside the 16-day window (from about Aug 21).";
+document.getElementById("foot").innerHTML=
+  "Beaches are the ten that appear on both lists you gave. Coordinates and drive times are real "+
+  "(OpenStreetMap + road routing from Mazarakata), verified against cited travel sources. "+
+  "Honest caveats: no reputable source confirms a safe cliff-jump spot at any of these beaches, so none are marked as one "+
+  "(deep clear water off the rocks is noted where it exists). Bug levels are estimated from vegetation, not measured. "+
+  "Chorgota's exact location is still provisional.";
+
+renderDays();refresh();
+</script>
